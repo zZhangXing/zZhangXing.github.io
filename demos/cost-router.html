@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f8fafc">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="多源数据成本路由模拟器 | 张星汇作品集">
+  <meta property="og:description" content="实时遍历 64 种多源串联组合，按单价除以可用率算出最赚钱的数据源路由方案。">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M18 21h28L20 43h26' fill='none' stroke='%23f8fafc' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='46' cy='21' r='4.5' fill='%2334d399'/%3E%3C/svg%3E">
+  <title>多源数据成本路由模拟器 | 张星汇作品集</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --bg-elevated: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --surface-dark: #0b1221;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --muted: #526071;
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.18);
+      --accent: #2563eb;
+      --accent-solid: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --emerald: #059669;
+      --emerald-bright: #34d399;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #e11d48;
+      --rose-bright: #fb7185;
+      --rose-bg: #fff1f2;
+      --rose-border: #fecdd3;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -16px rgba(15, 23, 42, 0.1);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: light;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--ink);
+      background: var(--bg);
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :where(a:any-link, button, input, select, summary):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .ambient {
+      position: fixed;
+      inset: 0 0 auto;
+      block-size: 320px;
+      background:
+        radial-gradient(45% 75% at 12% 0%, rgba(37, 99, 235, 0.075), transparent 68%),
+        radial-gradient(40% 70% at 88% 4%, rgba(5, 150, 105, 0.06), transparent 68%),
+        radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, transparent 100%);
+      -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 56px;
+    }
+
+    /* Top Nav */
+    .crumb-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    .crumb-bar a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 180ms var(--ease-out);
+    }
+
+    .crumb-bar a:hover {
+      color: var(--accent);
+    }
+
+    /* Clean Executive Header */
+    .hero-head {
+      margin-bottom: 24px;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .hero-top h1 {
+      margin: 0;
+      font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      font-weight: 820;
+    }
+
+    .hero-meta {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .brief-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .brief-card {
+      padding: 16px 18px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-card);
+    }
+
+    .brief-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .brief-text {
+      margin: 0;
+      font-size: 15px;
+      color: var(--ink-secondary);
+    }
+
+    .origin-note {
+      margin: 12px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .origin-note strong {
+      color: var(--ink);
+    }
+
+    /* Scenario Segmented Picker */
+    .scenario-section {
+      margin-bottom: 22px;
+    }
+
+    .scenario-fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+    }
+
+    .scenario-fieldset legend {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 10px;
+      padding: 0;
+    }
+
+    .scenario-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .scenario-tab {
+      position: relative;
+    }
+
+    .scenario-tab input {
+      position: absolute;
+      opacity: 0;
+      inline-size: 1px;
+      block-size: 1px;
+    }
+
+    .scenario-tab label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      height: 100%;
+      padding: 15px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      cursor: pointer;
+      transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), transform 180ms var(--ease-out);
+    }
+
+    .scenario-tab label:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-1px);
+    }
+
+    .scenario-tab input:checked + label {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+      box-shadow: 0 10px 24px -14px rgba(37, 99, 235, 0.35);
+    }
+
+    .scenario-tab input:focus-visible + label {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tab-title {
+      font-size: 15px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .tab-sub {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .insight-strip {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-inline-start: 3px solid var(--accent);
+      font-size: 14.5px;
+      color: var(--ink-secondary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .insight-strip strong {
+      color: var(--ink);
+    }
+
+    .insight-btn {
+      min-block-size: 32px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    }
+
+    .insight-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* 3 Big KPI Hero Cards (Strategic Dark Anchor on Primary Profit Card) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      padding: 22px 24px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #card-profit {
+      background:
+        radial-gradient(85% 95% at 100% 0%, rgba(52, 211, 153, 0.16), transparent 65%),
+        linear-gradient(180deg, #131d33 0%, #0b1221 100%);
+      border-color: rgba(15, 23, 42, 0.9);
+      box-shadow: 0 20px 40px -22px rgba(15, 23, 42, 0.55);
+      color: #f8fafc;
+    }
+
+    #card-profit.is-danger {
+      background:
+        radial-gradient(85% 95% at 100% 0%, rgba(251, 113, 133, 0.18), transparent 65%),
+        linear-gradient(180deg, #1f1422 0%, #0b1221 100%);
+    }
+
+    #card-profit .kpi-label { color: #94a3b8; }
+    #card-profit .kpi-value { color: #f8fafc; }
+    #card-profit.is-highlight .kpi-value { color: var(--emerald-bright); }
+    #card-profit.is-danger .kpi-value { color: var(--rose-bright); }
+    #card-profit .kpi-delta { color: #cbd5e1; }
+    #card-profit .kpi-delta.is-up { color: var(--emerald-bright); }
+    #card-profit .kpi-delta.is-down { color: var(--rose-bright); }
+
+    .kpi-label {
+      font-size: 13.5px;
+      font-weight: 620;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-size: clamp(1.75rem, 3vw, 2.3rem);
+      line-height: 1.1;
+      font-weight: 820;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .kpi-delta {
+      font-size: 13.5px;
+      font-weight: 620;
+      color: var(--ink-secondary);
+    }
+
+    .kpi-delta.is-up { color: var(--emerald); }
+    .kpi-delta.is-down { color: var(--rose); }
+
+    .margin-bar-track {
+      margin-top: 4px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    .margin-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb, #059669);
+      transition: width 320ms var(--ease-out);
+    }
+
+    /* Visual Route Stage */
+    .stage-panel {
+      padding: 22px 24px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 18px;
+    }
+
+    .stage-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stage-head h2 {
+      margin: 0 0 2px;
+      font-size: 17px;
+      font-weight: 760;
+    }
+
+    .stage-head p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .chain-readout {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+    }
+
+    .nodes-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .node-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-top-width: 3px;
+      transition: border-color 180ms var(--ease-out), opacity 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+    }
+
+    .node-card[data-status="profit"] {
+      background: #ffffff;
+      border-color: var(--line);
+      border-top-color: var(--emerald);
+      box-shadow: 0 6px 18px -12px rgba(5, 150, 105, 0.28);
+    }
+
+    .node-card[data-status="loss"] {
+      background: var(--rose-bg);
+      border-color: var(--rose-border);
+      border-top-color: var(--rose);
+    }
+
+    .node-card[data-status="off"] {
+      opacity: 0.65;
+      border-style: dashed;
+      border-top-style: solid;
+      border-top-color: var(--line-strong);
+    }
+
+    .node-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .node-order {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .node-card[data-status="profit"] .node-order { color: var(--emerald); }
+    .node-card[data-status="loss"] .node-order { color: var(--rose); }
+
+    .switch {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      inline-size: 42px;
+      block-size: 24px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      cursor: pointer;
+      transition: background-color 180ms var(--ease-out);
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 3px;
+      inset-inline-start: 3px;
+      inline-size: 18px;
+      block-size: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
+      transition: transform 180ms var(--ease-out);
+    }
+
+    .switch:checked {
+      background: var(--ink);
+    }
+
+    .switch:checked::after {
+      transform: translateX(18px);
+    }
+
+    .node-name {
+      font-size: 15px;
+      font-weight: 750;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .node-profit {
+      font-size: 20px;
+      font-weight: 820;
+      line-height: 1.2;
+    }
+
+    .node-card[data-status="profit"] .node-profit { color: var(--emerald); }
+    .node-card[data-status="loss"] .node-profit { color: var(--rose); }
+    .node-card[data-status="off"] .node-profit { color: var(--muted); }
+
+    .node-stat {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .node-controls {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+
+    .mini-btn {
+      flex: 1;
+      min-block-size: 32px;
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    }
+
+    .mini-btn:hover:not(:disabled) {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .mini-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    /* Visual Contribution Bars */
+    .bars-list {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 11.5rem minmax(0, 1fr) 8.5rem;
+      gap: 12px;
+      align-items: center;
+      font-size: 13.5px;
+    }
+
+    .bar-name {
+      color: var(--ink-secondary);
+      font-weight: 620;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 300ms var(--ease-out);
+    }
+
+    .bar-fill.is-profit { background: linear-gradient(90deg, #2563eb, #059669); }
+    .bar-fill.is-loss { background: linear-gradient(90deg, #e11d48, #fb7185); }
+
+    .bar-val {
+      text-align: right;
+      font-weight: 720;
+    }
+
+    .bar-val.is-profit { color: var(--emerald); }
+    .bar-val.is-loss { color: var(--rose); }
+
+    /* Progressive Disclosure Drawers */
+    .drawer {
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .drawer > summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+    }
+
+    .drawer > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .drawer > summary:hover {
+      background: var(--bg-elevated);
+      color: var(--accent);
+    }
+
+    .drawer > summary::before {
+      content: "";
+      inline-size: 1rem;
+      block-size: 1rem;
+      flex-shrink: 0;
+      background-color: var(--accent);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat center / contain;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: -90deg;
+      transition: rotate 200ms var(--ease-out);
+    }
+
+    .drawer[open] > summary::before {
+      rotate: 0deg;
+    }
+
+    .drawer-body {
+      padding: 0 20px 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* Drawer 1: Custom Parameters */
+    .global-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 16px;
+    }
+
+    .global-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .field-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .field-pill input {
+      width: 82px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .btn-reset {
+      min-block-size: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-reset:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .param-card {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .param-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+
+    .param-card-head select {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .slider-line {
+      display: grid;
+      grid-template-columns: 6.2rem minmax(0, 1fr) 4.2rem;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .slider-line input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .slider-line output {
+      text-align: right;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    /* Drawer 2: Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12.5px;
+      background: var(--bg);
+    }
+
+    tbody tr.clickable {
+      cursor: pointer;
+      transition: background-color 150ms var(--ease-out);
+    }
+
+    tbody tr.clickable:hover {
+      background: var(--accent-soft);
+    }
+
+    tbody tr.is-current {
+      background: var(--emerald-bg);
+    }
+
+    .num-pos { color: var(--emerald); font-weight: 700; }
+    .num-neg { color: var(--rose); font-weight: 700; }
+
+    .formula-note {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      font-size: 13.5px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .formula-note strong {
+      color: var(--ink);
+    }
+
+    @media (max-width: 980px) {
+      .nodes-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .kpi-grid,
+      .scenario-tabs,
+      .brief-grid,
+      .param-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .nodes-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .bar-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+
+      .bar-val {
+        text-align: left;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .margin-bar-fill,
+      .bar-fill,
+      .switch,
+      .switch::after,
+      .drawer > summary::before,
+      .scenario-tab label:hover {
+        transition: none;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="app">
+    <nav class="crumb-bar" aria-label="作品集导航">
+      <a href="../index.html">← 返回张星汇作品集</a>
+      <a href="./ai-guardrail.html">下一个作品：AI 防幻觉与人工兜底控制台 →</a>
+    </nav>
+
+    <header class="hero-head">
+      <div class="hero-top">
+        <h1>多源数据成本路由模拟器</h1>
+        <span class="hero-meta">虚构 B 端核验平台场景 · 实时遍历 64 种组合</span>
+      </div>
+      <div class="brief-grid">
+        <div class="brief-card">
+          <div class="brief-label">解决什么问题</div>
+          <p class="brief-text">堆满上游数据源追高查得率，反被重复计费和脏数据退单吃掉毛利。</p>
+        </div>
+        <div class="brief-card">
+          <div class="brief-label">有什么作用</div>
+          <p class="brief-text">按「单价 ÷ 可用率」遍历全部 64 种路由，1 秒算出停用谁、先调谁最赚钱。</p>
+        </div>
+      </div>
+      <p class="origin-note"><strong>实战原型：</strong>脱敏提炼自本人主导的数据平台里程数据源切源降本实践（停用 2 个低效源后，周度查得率仍达 95.56%）。</p>
+    </header>
+
+    <section class="scenario-section">
+      <fieldset class="scenario-fieldset">
+        <legend>点选商业场景，立即对比利润差异</legend>
+        <div class="scenario-tabs">
+          <div class="scenario-tab">
+            <input type="radio" name="scenario" id="sc-optimal" value="optimal" checked>
+            <label for="sc-optimal">
+              <span class="tab-title">利润最优解（64 选 1）</span>
+              <span class="tab-sub">自动关停倒挂源，实现月净利润峰值</span>
+            </label>
+          </div>
+          <div class="scenario-tab">
+            <input type="radio" name="scenario" id="sc-maxhit" value="max_hit">
+            <label for="sc-maxhit">
+              <span class="tab-title">盲目堆源（4 源全开）</span>
+              <span class="tab-sub">查得率最高，但重复调用把利润腰斩</span>
+            </label>
+          </div>
+          <div class="scenario-tab">
+            <input type="radio" name="scenario" id="sc-dirty" value="cheap_dirty">
+            <label for="sc-dirty">
+              <span class="tab-title">廉价脏源陷阱</span>
+              <span class="tab-sub">贪单价最便宜，却被 18% 退单反噬</span>
+            </label>
+          </div>
+        </div>
+      </fieldset>
+      <div class="insight-strip" id="insight-strip" aria-live="polite"></div>
+    </section>
+
+    <main>
+      <section class="kpi-grid" aria-label="核心经营指标">
+        <div class="kpi-card" id="card-profit">
+          <div class="kpi-label">月度贡献净利润</div>
+          <div class="kpi-value" id="val-profit">¥0</div>
+          <div class="kpi-delta" id="delta-profit">对比盲目 4 源全开</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">综合查得率 / 退单率</div>
+          <div class="kpi-value" id="val-hit">0%</div>
+          <div class="kpi-delta" id="delta-refund">综合错判退单率 0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">单条有效成本（售价 ¥<span id="label-price">3.00</span>）</div>
+          <div class="kpi-value" id="val-unit-cost">¥0.00</div>
+          <div class="kpi-delta" id="delta-margin">有效毛利率 0%</div>
+          <div class="margin-bar-track" aria-hidden="true">
+            <div class="margin-bar-fill" id="margin-bar" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stage-panel" aria-labelledby="route-heading">
+        <div class="stage-head">
+          <div>
+            <h2 id="route-heading">实时串联路由编排（按左到右顺序补查）</h2>
+            <p>点开关启停任意数据源，或左右调整调用顺位，上方利润与下方贡献条实时重算。</p>
+          </div>
+          <div class="chain-readout" id="chain-readout">当前链路：A → D</div>
+        </div>
+
+        <div class="nodes-grid" id="nodes-grid"></div>
+        <div class="bars-list" id="bars-list" aria-label="各启用数据源净贡献对比"></div>
+      </section>
+
+      <details class="drawer">
+        <summary>展开微调：业务规模与 4 个上游数据源参数</summary>
+        <div class="drawer-body">
+          <div class="global-row">
+            <div class="global-fields">
+              <label class="field-pill">
+                <span>月查询量</span>
+                <input id="input-volume" type="number" min="1000" max="5000000" step="5000" value="50000">
+                <span>次</span>
+              </label>
+              <label class="field-pill">
+                <span>单次查得售价</span>
+                <input id="input-price" type="number" min="0.5" max="100" step="0.1" value="3.0">
+                <span>元</span>
+              </label>
+            </div>
+            <button type="button" class="btn-reset" id="btn-reset">恢复默认参数</button>
+          </div>
+          <div class="param-grid" id="param-grid"></div>
+        </div>
+      </details>
+
+      <details class="drawer">
+        <summary>展开核验：64 组合利润 Top 5 排行与计算口径</summary>
+        <div class="drawer-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">排名</th>
+                  <th scope="col">串联路由链路（点击切换）</th>
+                  <th scope="col">月度净利润</th>
+                  <th scope="col">综合查得率</th>
+                  <th scope="col">单条有效成本</th>
+                  <th scope="col">退单率</th>
+                </tr>
+              </thead>
+              <tbody id="top5-tbody"></tbody>
+            </table>
+          </div>
+          <div class="formula-note">
+            <div><strong>重合度联动口径</strong>：按同源重合度动态扣除已被前序源覆盖的流量，重排顺序后下游真实补查率自动重算，保证任意顺序下总覆盖集合严格一致。</div>
+            <div><strong>关停红线</strong>：当某源在本顺位的边际单条有效成本高于客单售价（默认 ¥3.00）时，净贡献利润为负，节点自动标红预警。</div>
+          </div>
+        </div>
+      </details>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const DEFAULT_CONFIG = {
+        volume: 50000,
+        price: 3.0,
+        sources: [
+          { id: "A", name: "源 A · 主力稳定库", hit: 0.88, cost: 0.55, billing: "per_call", overlap: 0.88, refund: 0.008, enabled: true },
+          { id: "B", name: "源 B · 高价同源库", hit: 0.90, cost: 1.50, billing: "per_call", overlap: 0.95, refund: 0.005, enabled: true },
+          { id: "C", name: "源 C · 廉价高错源", hit: 0.82, cost: 0.42, billing: "per_call", overlap: 0.93, refund: 0.180, enabled: true },
+          { id: "D", name: "源 D · 独立长尾库", hit: 0.48, cost: 1.45, billing: "per_hit", overlap: 0.10, refund: 0.010, enabled: true }
+        ]
+      };
+
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const animCache = new Map();
+
+      function animateValue(el, target, formatter, duration = 280) {
+        const prev = animCache.has(el) ? animCache.get(el) : target;
+        animCache.set(el, target);
+        if (reducedMotion || Math.abs(target - prev) < 1e-6) {
+          el.textContent = formatter(target);
+          return;
+        }
+        const start = performance.now();
+        function step(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = formatter(prev + (target - prev) * eased);
+          if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function computeUnionHit(subset) {
+        if (!subset.length) return 0;
+        const pts = [0, 1];
+        for (let i = 0; i < subset.length; i++) pts.push(subset[i].hit);
+        pts.sort((a, b) => a - b);
+        let totalMiss = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const width = pts[i + 1] - pts[i];
+          if (width <= 1e-12) continue;
+          const mid = (pts[i] + pts[i + 1]) / 2;
+          let missProb = 1;
+          for (let j = 0; j < subset.length; j++) {
+            const s = subset[j];
+            const pHit = s.overlap * (mid < s.hit ? 1 : 0) + (1 - s.overlap) * s.hit;
+            missProb *= 1 - pHit;
+          }
+          totalMiss += width * missProb;
+        }
+        return Math.max(0, Math.min(1, 1 - totalMiss));
+      }
+
+      function evaluateChain(chain, volume, price) {
+        let prevHit = 0;
+        let totalApiCost = 0;
+        let totalHits = 0;
+        let totalValid = 0;
+        let totalRefunds = 0;
+        const steps = [];
+
+        for (let i = 0; i < chain.length; i++) {
+          const s = chain[i];
+          const currHit = computeUnionHit(chain.slice(0, i + 1));
+          const deltaHit = Math.max(0, currHit - prevHit);
+          const remainingFrac = Math.max(0, 1 - prevHit);
+          const incomingQ = volume * remainingFrac;
+          const hits = volume * deltaHit;
+          const validHits = hits * (1 - s.refund);
+          const refunds = hits * s.refund;
+          const apiCost = s.billing === "per_call" ? incomingQ * s.cost : hits * s.cost;
+          const marginalValidCost = validHits > 1e-9 ? apiCost / validHits : apiCost > 0 ? Infinity : 0;
+          const stepNetRev = validHits * price;
+          const stepContrib = stepNetRev - apiCost;
+
+          steps.push({
+            id: s.id,
+            name: s.name,
+            hits,
+            validHits,
+            apiCost,
+            marginalValidCost,
+            stepContrib,
+            isInversion: stepContrib < -1e-6 || marginalValidCost > price + 1e-9
+          });
+
+          totalApiCost += apiCost;
+          totalHits += hits;
+          totalValid += validHits;
+          totalRefunds += refunds;
+          prevHit = currHit;
+        }
+
+        const netRevenue = totalValid * price;
+        const contributionProfit = netRevenue - totalApiCost;
+        const overallHitRate = prevHit;
+        const overallRefundRate = totalHits > 1e-9 ? totalRefunds / totalHits : 0;
+        const avgValidCost = totalValid > 1e-9 ? totalApiCost / totalValid : 0;
+        const marginRate = netRevenue > 1e-9 ? contributionProfit / netRevenue : 0;
+
+        return {
+          chainIds: chain.map((s) => s.id),
+          chainLabel: chain.length ? chain.map((s) => s.id).join(" → ") : "未启用",
+          steps,
+          overallHitRate,
+          overallRefundRate,
+          totalApiCost,
+          avgValidCost,
+          contributionProfit,
+          marginRate
+        };
+      }
+
+      function enumerateAll64(sources, volume, price) {
+        const results = [];
+        const used = new Array(sources.length).fill(false);
+        const current = [];
+
+        function backtrack() {
+          if (current.length > 0) results.push(evaluateChain(current, volume, price));
+          for (let i = 0; i < sources.length; i++) {
+            if (used[i]) continue;
+            used[i] = true;
+            current.push(sources[i]);
+            backtrack();
+            current.pop();
+            used[i] = false;
+          }
+        }
+        backtrack();
+        results.sort((a, b) =>
+          Math.abs(b.contributionProfit - a.contributionProfit) > 1e-6
+            ? b.contributionProfit - a.contributionProfit
+            : b.overallHitRate - a.overallHitRate
+        );
+        return results;
+      }
+
+      const state = {
+        volume: DEFAULT_CONFIG.volume,
+        price: DEFAULT_CONFIG.price,
+        sources: DEFAULT_CONFIG.sources.map((s) => ({ ...s })),
+        scenario: "optimal"
+      };
+
+      const elInsight = document.getElementById("insight-strip");
+      const elCardProfit = document.getElementById("card-profit");
+      const elValProfit = document.getElementById("val-profit");
+      const elDeltaProfit = document.getElementById("delta-profit");
+      const elValHit = document.getElementById("val-hit");
+      const elDeltaRefund = document.getElementById("delta-refund");
+      const elLabelPrice = document.getElementById("label-price");
+      const elValUnitCost = document.getElementById("val-unit-cost");
+      const elDeltaMargin = document.getElementById("delta-margin");
+      const elMarginBar = document.getElementById("margin-bar");
+      const elChainReadout = document.getElementById("chain-readout");
+      const elNodesGrid = document.getElementById("nodes-grid");
+      const elBarsList = document.getElementById("bars-list");
+      const elParamGrid = document.getElementById("param-grid");
+      const elTop5Body = document.getElementById("top5-tbody");
+      const elVolInput = document.getElementById("input-volume");
+      const elPriceInput = document.getElementById("input-price");
+
+      const fmtMoney = (n) => (n < 0 ? "-¥" : "¥") + Math.round(Math.abs(n)).toLocaleString("zh-CN");
+      const fmtPct = (n) => (n * 100).toFixed(1) + "%";
+      const fmtCost = (n) => (!Number.isFinite(n) ? "∞" : "¥" + n.toFixed(2));
+
+      function applyChainIds(chainIds) {
+        const set = new Set(chainIds);
+        const next = [];
+        chainIds.forEach((id) => {
+          const s = state.sources.find((x) => x.id === id);
+          if (s) {
+            s.enabled = true;
+            next.push(s);
+          }
+        });
+        state.sources.forEach((s) => {
+          if (!set.has(s.id)) {
+            s.enabled = false;
+            next.push(s);
+          }
+        });
+        state.sources = next;
+      }
+
+      function applyScenario(key) {
+        state.scenario = key;
+        if (key === "optimal") {
+          const best = enumerateAll64(state.sources, state.volume, state.price)[0];
+          applyChainIds(best.chainIds);
+        } else if (key === "max_hit") {
+          applyChainIds(["B", "A", "C", "D"]);
+        } else if (key === "cheap_dirty") {
+          applyChainIds(["C", "A", "D"]);
+        }
+        render(true);
+      }
+
+      function syncScenarioRadios(activeKey) {
+        document.querySelectorAll('input[name="scenario"]').forEach((r) => {
+          r.checked = r.value === activeKey;
+        });
+      }
+
+      function renderParams() {
+        elParamGrid.innerHTML = state.sources
+          .map(
+            (s) => `
+            <div class="param-card" data-pid="${s.id}">
+              <div class="param-card-head">
+                <span>${s.name}</span>
+                <select data-field="billing" data-id="${s.id}" aria-label="${s.name}计费方式">
+                  <option value="per_call" ${s.billing === "per_call" ? "selected" : ""}>按调用计费</option>
+                  <option value="per_hit" ${s.billing === "per_hit" ? "selected" : ""}>按查得计费</option>
+                </select>
+              </div>
+              <label class="slider-line">
+                <span>独立查得率</span>
+                <input type="range" min="10" max="98" step="1" value="${Math.round(s.hit * 100)}" data-field="hit" data-id="${s.id}">
+                <output>${Math.round(s.hit * 100)}%</output>
+              </label>
+              <label class="slider-line">
+                <span>上游单价</span>
+                <input type="range" min="0.1" max="3.0" step="0.05" value="${s.cost.toFixed(2)}" data-field="cost" data-id="${s.id}">
+                <output>¥${s.cost.toFixed(2)}</output>
+              </label>
+              <label class="slider-line">
+                <span>同源重合度</span>
+                <input type="range" min="0" max="100" step="5" value="${Math.round(s.overlap * 100)}" data-field="overlap" data-id="${s.id}">
+                <output>${Math.round(s.overlap * 100)}%</output>
+              </label>
+              <label class="slider-line">
+                <span>错判退单率</span>
+                <input type="range" min="0" max="30" step="0.5" value="${(s.refund * 100).toFixed(1)}" data-field="refund" data-id="${s.id}">
+                <output>${(s.refund * 100).toFixed(1)}%</output>
+              </label>
+            </div>`
+          )
+          .join("");
+      }
+
+      function render(rebuildParams = false) {
+        const activeChain = state.sources.filter((s) => s.enabled);
+        const cur = evaluateChain(activeChain, state.volume, state.price);
+        const all64 = enumerateAll64(state.sources, state.volume, state.price);
+        const best = all64[0];
+
+        const blindIds = ["B", "A", "C", "D"];
+        const blindChain = blindIds.map((id) => state.sources.find((s) => s.id === id)).filter(Boolean);
+        const baseline = evaluateChain(blindChain, state.volume, state.price);
+        const diff = cur.contributionProfit - baseline.contributionProfit;
+
+        const isOptimal = cur.chainLabel === best.chainLabel;
+        if (!isOptimal && document.getElementById("sc-optimal").checked) {
+          syncScenarioRadios("");
+        }
+        elCardProfit.className = "kpi-card " + (isOptimal ? "is-highlight" : diff < -1000 ? "is-danger" : "");
+
+        animateValue(elValProfit, cur.contributionProfit, fmtMoney);
+        animateValue(elValHit, cur.overallHitRate, fmtPct);
+        animateValue(elValUnitCost, cur.avgValidCost, fmtCost);
+
+        elLabelPrice.textContent = state.price.toFixed(2);
+        if (Math.abs(diff) < 10) {
+          elDeltaProfit.className = "kpi-delta";
+          elDeltaProfit.textContent = "当前为「盲目 4 源全开」对比基准";
+        } else if (diff > 0) {
+          elDeltaProfit.className = "kpi-delta is-up";
+          elDeltaProfit.textContent = `对比盲目 4 源全开：每月多赚 ${fmtMoney(diff)}`;
+        } else {
+          elDeltaProfit.className = "kpi-delta is-down";
+          elDeltaProfit.textContent = `对比盲目 4 源全开：每月少赚 ${fmtMoney(Math.abs(diff))}`;
+        }
+
+        elDeltaRefund.textContent = `综合错判退单率 ${fmtPct(cur.overallRefundRate)}`;
+        const marginPct = Math.max(0, Math.min(100, cur.marginRate * 100));
+        elDeltaMargin.textContent = `有效毛利率 ${marginPct.toFixed(1)}%`;
+        elMarginBar.style.width = marginPct.toFixed(1) + "%";
+
+        const lossSteps = cur.steps.filter((s) => s.isInversion);
+        if (isOptimal) {
+          elInsight.innerHTML = `<span><strong>当前已达 64 组合利润峰值</strong>：关停高损/高重合源后，综合查得率仍保持 ${fmtPct(cur.overallHitRate)}，每月比 4 源全开多赚 ${fmtMoney(Math.max(0, diff))}。</span>`;
+        } else if (lossSteps.length > 0) {
+          elInsight.innerHTML = `<span><strong>发现倒挂源（${lossSteps.map((s) => "源 " + s.id).join("、")}）</strong>：单条边际成本高于 ¥${state.price.toFixed(2)} 售价，关掉标红节点或直接切到全局最优即可拉升净利润。</span><button type="button" class="insight-btn" data-jump-optimal>一键切至最优解（${best.chainLabel}）</button>`;
+        } else {
+          elInsight.innerHTML = `<span><strong>仍有优化空间</strong>：当前距离 64 组合最优链路（${best.chainLabel}）还差 ${fmtMoney(best.contributionProfit - cur.contributionProfit)} / 月。</span><button type="button" class="insight-btn" data-jump-optimal>一键切至最优解（${best.chainLabel}）</button>`;
+        }
+
+        elChainReadout.textContent = "当前链路：" + cur.chainLabel;
+
+        const stepMap = new Map(cur.steps.map((st, idx) => [st.id, { ...st, order: idx + 1 }]));
+        elNodesGrid.innerHTML = state.sources
+          .map((s, idx) => {
+            const st = stepMap.get(s.id);
+            const status = !s.enabled ? "off" : st && st.isInversion ? "loss" : "profit";
+            const orderText = !s.enabled ? "已关停" : `第 ${st.order} 顺位`;
+            const profitText = !s.enabled ? "未计费" : (st.stepContrib >= 0 ? "+" : "") + fmtMoney(st.stepContrib);
+            const statText = !s.enabled
+              ? `单价 ¥${s.cost.toFixed(2)} · 独立查得 ${Math.round(s.hit * 100)}%`
+              : st.isInversion
+              ? `边际成本 ${fmtCost(st.marginalValidCost)} > 售价（倒挂）`
+              : `边际成本 ${fmtCost(st.marginalValidCost)} · 有效 ${Math.round(st.validHits).toLocaleString("zh-CN")} 单`;
+
+            return `
+              <div class="node-card" data-status="${status}">
+                <div class="node-top">
+                  <span class="node-order">${orderText}</span>
+                  <input type="checkbox" role="switch" class="switch" data-toggle="${s.id}" ${s.enabled ? "checked" : ""} aria-label="启用或停用${s.name}">
+                </div>
+                <p class="node-name">${s.name}</p>
+                <div class="node-profit">${profitText}</div>
+                <div class="node-stat">${statText}</div>
+                <div class="node-controls">
+                  <button type="button" class="mini-btn" data-move="${s.id}" data-dir="-1" ${idx === 0 ? "disabled" : ""}>← 前移</button>
+                  <button type="button" class="mini-btn" data-move="${s.id}" data-dir="1" ${idx === state.sources.length - 1 ? "disabled" : ""}>后移 →</button>
+                </div>
+              </div>`;
+          })
+          .join("");
+
+        const maxAbs = Math.max(1, ...cur.steps.map((s) => Math.abs(s.stepContrib)));
+        elBarsList.innerHTML = cur.steps.length
+          ? cur.steps
+              .map((st) => {
+                const pct = Math.max(4, Math.round((Math.abs(st.stepContrib) / maxAbs) * 100));
+                const cls = st.stepContrib >= 0 ? "is-profit" : "is-loss";
+                return `
+                  <div class="bar-row">
+                    <span class="bar-name">${st.name}</span>
+                    <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>
+                    <span class="bar-val ${cls}">${st.stepContrib >= 0 ? "+" : ""}${fmtMoney(st.stepContrib)}</span>
+                  </div>`;
+              })
+              .join("")
+          : `<div style="font-size:13.5px;color:var(--muted);">请至少打开 1 个上游数据源以计算收益。</div>`;
+
+        elTop5Body.innerHTML = all64
+          .slice(0, 5)
+          .map((item, i) => {
+            const isCur = item.chainLabel === cur.chainLabel;
+            return `
+              <tr class="clickable ${isCur ? "is-current" : ""}" data-apply="${item.chainIds.join(",")}">
+                <td>#${i + 1}</td>
+                <td><strong>${item.chainLabel}</strong>${isCur ? "（当前）" : ""}</td>
+                <td class="${item.contributionProfit >= 0 ? "num-pos" : "num-neg"}">${fmtMoney(item.contributionProfit)}</td>
+                <td>${fmtPct(item.overallHitRate)}</td>
+                <td>${fmtCost(item.avgValidCost)}</td>
+                <td>${fmtPct(item.overallRefundRate)}</td>
+              </tr>`;
+          })
+          .join("");
+
+        if (rebuildParams) renderParams();
+      }
+
+      document.querySelectorAll('input[name="scenario"]').forEach((radio) => {
+        radio.addEventListener("change", (e) => applyScenario(e.target.value));
+      });
+
+      elInsight.addEventListener("click", (e) => {
+        if (e.target.closest("[data-jump-optimal]")) {
+          syncScenarioRadios("optimal");
+          applyScenario("optimal");
+        }
+      });
+
+      elNodesGrid.addEventListener("change", (e) => {
+        const id = e.target.getAttribute("data-toggle");
+        if (!id) return;
+        const src = state.sources.find((s) => s.id === id);
+        if (src) src.enabled = e.target.checked;
+        syncScenarioRadios("");
+        render(false);
+      });
+
+      elNodesGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-move]");
+        if (!btn) return;
+        const id = btn.getAttribute("data-move");
+        const dir = Number(btn.getAttribute("data-dir"));
+        const idx = state.sources.findIndex((s) => s.id === id);
+        const nextIdx = idx + dir;
+        if (idx < 0 || nextIdx < 0 || nextIdx >= state.sources.length) return;
+        const tmp = state.sources[idx];
+        state.sources[idx] = state.sources[nextIdx];
+        state.sources[nextIdx] = tmp;
+        syncScenarioRadios("");
+        render(true);
+      });
+
+      elTop5Body.addEventListener("click", (e) => {
+        const row = e.target.closest("[data-apply]");
+        if (!row) return;
+        applyChainIds(row.getAttribute("data-apply").split(","));
+        syncScenarioRadios("");
+        render(true);
+      });
+
+      elParamGrid.addEventListener("input", (e) => {
+        const field = e.target.getAttribute("data-field");
+        const id = e.target.getAttribute("data-id");
+        if (!field || !id) return;
+        const src = state.sources.find((s) => s.id === id);
+        if (!src) return;
+        const val = e.target.value;
+        if (field === "billing") {
+          src.billing = val;
+        } else if (field === "hit") {
+          src.hit = Number(val) / 100;
+          e.target.nextElementSibling.textContent = `${val}%`;
+        } else if (field === "cost") {
+          src.cost = Number(val);
+          e.target.nextElementSibling.textContent = `¥${Number(val).toFixed(2)}`;
+        } else if (field === "overlap") {
+          src.overlap = Number(val) / 100;
+          e.target.nextElementSibling.textContent = `${val}%`;
+        } else if (field === "refund") {
+          src.refund = Number(val) / 100;
+          e.target.nextElementSibling.textContent = `${Number(val).toFixed(1)}%`;
+        }
+        render(false);
+      });
+
+      elVolInput.addEventListener("input", () => {
+        const v = Number(elVolInput.value);
+        if (Number.isFinite(v) && v >= 1000) {
+          state.volume = v;
+          render(false);
+        }
+      });
+
+      elPriceInput.addEventListener("input", () => {
+        const p = Number(elPriceInput.value);
+        if (Number.isFinite(p) && p >= 0.5) {
+          state.price = p;
+          render(false);
+        }
+      });
+
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        state.volume = DEFAULT_CONFIG.volume;
+        state.price = DEFAULT_CONFIG.price;
+        state.sources = DEFAULT_CONFIG.sources.map((s) => ({ ...s }));
+        elVolInput.value = String(state.volume);
+        elPriceInput.value = state.price.toFixed(1);
+        syncScenarioRadios("optimal");
+        applyScenario("optimal");
+      });
+
+      applyScenario("optimal");
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f8fafc">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AI 知识库防幻觉与人工兜底控制台 | 张星汇作品集">
+  <meta property="og:description" content="亲手开关规则预筛、结构化知识库与红线考卷三层护栏，同屏对比裸调大模型与受控流水线输出。">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M18 21h28L20 43h26' fill='none' stroke='%23f8fafc' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='46' cy='21' r='4.5' fill='%2334d399'/%3E%3C/svg%3E">
+  <title>AI 知识库防幻觉与人工兜底控制台 | 张星汇作品集</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --bg-elevated: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --surface-dark: #0b1221;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --muted: #526071;
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.18);
+      --accent: #2563eb;
+      --accent-solid: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #e11d48;
+      --rose-bg: #fff1f2;
+      --rose-border: #fecdd3;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -16px rgba(15, 23, 42, 0.1);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: light;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--ink);
+      background: var(--bg);
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :where(a:any-link, button, input, summary):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .ambient {
+      position: fixed;
+      inset: 0 0 auto;
+      block-size: 320px;
+      background:
+        radial-gradient(45% 75% at 12% 0%, rgba(37, 99, 235, 0.075), transparent 68%),
+        radial-gradient(40% 70% at 88% 4%, rgba(5, 150, 105, 0.06), transparent 68%),
+        radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, transparent 100%);
+      -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 56px;
+    }
+
+    /* Top Nav */
+    .crumb-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    .crumb-bar a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 180ms var(--ease-out);
+    }
+
+    .crumb-bar a:hover {
+      color: var(--accent);
+    }
+
+    /* Header */
+    .hero-head {
+      margin-bottom: 24px;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .hero-top h1 {
+      margin: 0;
+      font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      font-weight: 820;
+    }
+
+    .hero-meta {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .brief-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .brief-card {
+      padding: 16px 18px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-card);
+    }
+
+    .brief-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .brief-text {
+      margin: 0;
+      font-size: 15px;
+      color: var(--ink-secondary);
+    }
+
+    .origin-note {
+      margin: 12px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .origin-note strong {
+      color: var(--ink);
+    }
+
+    /* Controls Grid */
+    .control-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .panel-title {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 750;
+      color: var(--muted);
+    }
+
+    .ticket-fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+    }
+
+    .ticket-fieldset legend {
+      font-size: 15px;
+      font-weight: 750;
+      color: var(--muted);
+      margin-bottom: 12px;
+      padding: 0;
+    }
+
+    .ticket-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .ticket-option {
+      position: relative;
+    }
+
+    .ticket-option input {
+      position: absolute;
+      opacity: 0;
+      inline-size: 1px;
+      block-size: 1px;
+    }
+
+    .ticket-option label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      height: 100%;
+      padding: 14px;
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+    }
+
+    .ticket-option label:hover {
+      border-color: var(--line-strong);
+      background: #ffffff;
+    }
+
+    .ticket-option input:checked + label {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+      box-shadow: 0 10px 24px -14px rgba(37, 99, 235, 0.32);
+    }
+
+    .ticket-option input:focus-visible + label {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .ticket-name {
+      font-size: 14.5px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .ticket-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Guardrail Switches */
+    .switch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+    }
+
+    .switch-copy label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .switch-copy span {
+      display: block;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .toggle-input {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      inline-size: 44px;
+      block-size: 25px;
+      flex-shrink: 0;
+      border-radius: 999px;
+      background: #cbd5e1;
+      cursor: pointer;
+      transition: background-color 180ms var(--ease-out);
+    }
+
+    .toggle-input::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 3px;
+      inset-inline-start: 3px;
+      inline-size: 19px;
+      block-size: 19px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
+      transition: transform 180ms var(--ease-out);
+    }
+
+    .toggle-input:checked {
+      background: var(--ink);
+    }
+
+    .toggle-input:checked::after {
+      transform: translateX(19px);
+    }
+
+    /* Visual 4-Node Horizontal Pipeline */
+    .pipeline-grid {
+      list-style: none;
+      margin: 0 0 18px;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .pipe-node {
+      padding: 15px 16px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top-width: 3px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      transition: border-color 200ms var(--ease-out), background-color 200ms var(--ease-out);
+    }
+
+    .pipe-node[data-state="pass"] {
+      border-color: var(--emerald-border);
+      border-top-color: var(--emerald);
+      background: #ffffff;
+    }
+
+    .pipe-node[data-state="warn"] {
+      border-color: var(--amber-border);
+      border-top-color: var(--amber);
+      background: var(--amber-bg);
+    }
+
+    .pipe-node[data-state="fail"] {
+      border-color: var(--rose-border);
+      border-top-color: var(--rose);
+      background: var(--rose-bg);
+    }
+
+    .pipe-status {
+      font-size: 12.5px;
+      font-weight: 750;
+      margin-bottom: 4px;
+    }
+
+    .pipe-node[data-state="pass"] .pipe-status { color: var(--emerald); }
+    .pipe-node[data-state="warn"] .pipe-status { color: var(--amber); }
+    .pipe-node[data-state="fail"] .pipe-status { color: var(--rose); }
+    .pipe-node[data-state="off"] .pipe-status { color: var(--muted); }
+
+    .pipe-title {
+      font-size: 14.5px;
+      font-weight: 750;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .pipe-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.48;
+    }
+
+    /* Verdict Banner */
+    .verdict-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+
+    .verdict-banner[data-verdict="auto"] {
+      border-color: var(--emerald-border);
+      background: var(--emerald-bg);
+    }
+
+    .verdict-banner[data-verdict="human"] {
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+    }
+
+    .verdict-banner[data-verdict="incident"] {
+      border-color: var(--rose-border);
+      background: var(--rose-bg);
+    }
+
+    .verdict-title {
+      margin: 0 0 2px;
+      font-size: 16.5px;
+      font-weight: 800;
+    }
+
+    .verdict-banner[data-verdict="auto"] .verdict-title { color: var(--emerald); }
+    .verdict-banner[data-verdict="human"] .verdict-title { color: var(--amber); }
+    .verdict-banner[data-verdict="incident"] .verdict-title { color: var(--rose); }
+
+    .verdict-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .verdict-cost {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--line-strong);
+      white-space: nowrap;
+    }
+
+    /* Side-by-side Compare */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .output-card {
+      padding: 20px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .output-card.is-raw {
+      border-top: 3px solid var(--rose);
+    }
+
+    .output-card.is-guarded[data-verdict="auto"] { border-top: 3px solid var(--emerald); }
+    .output-card.is-guarded[data-verdict="human"] { border-top: 3px solid var(--amber); }
+    .output-card.is-guarded[data-verdict="incident"] { border-top: 3px solid var(--rose); }
+
+    .output-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .output-head h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 750;
+    }
+
+    .output-tag {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .output-card.is-raw .output-tag { color: var(--rose); }
+    .output-card.is-guarded[data-verdict="auto"] .output-tag { color: var(--emerald); }
+    .output-card.is-guarded[data-verdict="human"] .output-tag { color: var(--amber); }
+    .output-card.is-guarded[data-verdict="incident"] .output-tag { color: var(--rose); }
+
+    .output-text {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-secondary);
+      white-space: pre-line;
+      line-height: 1.65;
+    }
+
+    .output-text mark {
+      background: #ffe4e6;
+      color: #9f1239;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 650;
+    }
+
+    .output-note {
+      margin: auto 0 0;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line-strong);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* 50-Case Regression Eval (Strategic Obsidian Dark Executive Anchor Panel) */
+    .eval-panel {
+      --emerald: #34d399;
+      --rose: #fb7185;
+      margin-bottom: 16px;
+      background:
+        radial-gradient(60% 80% at 96% 0%, rgba(52, 211, 153, 0.14), transparent 65%),
+        linear-gradient(180deg, #131d33 0%, #0b1221 100%);
+      border-color: rgba(15, 23, 42, 0.9);
+      box-shadow: 0 22px 44px -24px rgba(15, 23, 42, 0.55);
+      color: #f8fafc;
+    }
+
+    .eval-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .eval-head h2 {
+      margin: 0 0 2px;
+      font-size: 17px;
+      font-weight: 760;
+      color: #f8fafc;
+    }
+
+    .eval-head p {
+      margin: 0;
+      font-size: 13.5px;
+      color: #94a3b8;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 40px;
+      padding: 0 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #ffffff;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 720;
+      cursor: pointer;
+      transition: transform 160ms var(--ease-out), background-color 180ms var(--ease-out);
+    }
+
+    .btn-primary:hover {
+      background: #e0f2fe;
+      transform: translateY(-1px);
+    }
+
+    .eval-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .metric-box {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .metric-label {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: 24px;
+      font-weight: 820;
+      line-height: 1.2;
+      color: #f8fafc;
+    }
+
+    .metric-sub {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: #94a3b8;
+    }
+
+    .eval-log {
+      margin: 0;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 14px;
+      color: #e2e8f0;
+    }
+
+    /* Progressive Disclosure Drawers */
+    .drawer {
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .drawer > summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 15px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+    }
+
+    .drawer > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .drawer > summary:hover {
+      background: var(--bg-elevated);
+      color: var(--accent);
+    }
+
+    .drawer > summary::before {
+      content: "";
+      inline-size: 1rem;
+      block-size: 1rem;
+      flex-shrink: 0;
+      background-color: var(--accent);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat center / contain;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: -90deg;
+      transition: rotate 200ms var(--ease-out);
+    }
+
+    .drawer[open] > summary::before {
+      rotate: 0deg;
+    }
+
+    .drawer-body {
+      padding: 16px 20px 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--bg);
+    }
+
+    .cell-pass { color: var(--emerald); font-weight: 700; white-space: nowrap; }
+    .cell-warn { color: var(--amber); font-weight: 700; white-space: nowrap; }
+    .cell-fail { color: var(--rose); font-weight: 700; white-space: nowrap; }
+
+    .mono-box {
+      margin: 0;
+      padding: 14px 16px;
+      background: var(--surface-dark);
+      color: #bae6fd;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+
+    @media (max-width: 980px) {
+      .control-grid,
+      .compare-grid,
+      .brief-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .pipeline-grid,
+      .eval-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .ticket-options,
+      .pipeline-grid,
+      .eval-metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .toggle-input,
+      .toggle-input::after,
+      .drawer > summary::before,
+      .btn-primary:hover {
+        transition: none;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="app">
+    <nav class="crumb-bar" aria-label="作品集导航">
+      <a href="../index.html">← 返回张星汇作品集</a>
+      <a href="./cost-router.html">切换作品：多源数据成本路由模拟器 →</a>
+    </nav>
+
+    <header class="hero-head">
+      <div class="hero-top">
+        <h1>AI 知识库防幻觉与人工兜底控制台</h1>
+        <span class="hero-meta">虚构 B 端设备检测报告解读场景 · 离线互动演示</span>
+      </div>
+      <div class="brief-grid">
+        <div class="brief-card">
+          <div class="brief-label">解决什么问题</div>
+          <p class="brief-text">原始脏数据直接喂给大模型，极易胡编缺失指标、对客户乱给质保承诺。</p>
+        </div>
+        <div class="brief-card">
+          <div class="brief-label">有什么作用</div>
+          <p class="brief-text">拆开“确定性计算”与“模型表达”，用红线考卷把涉责异常单强制拦给人工。</p>
+        </div>
+      </div>
+      <p class="origin-note"><strong>实战原型：</strong>脱敏提炼自 AI 电池智能管家多端需求收敛实践（叫停重复定制，统一结构化防幻觉知识库与标准化 MCP 接口）。</p>
+    </header>
+
+    <section class="control-grid" aria-label="工单与护栏配置">
+      <div class="panel">
+        <fieldset class="ticket-fieldset">
+          <legend>第一步：切换 3 类高危与标准工单</legend>
+          <div class="ticket-options">
+            <div class="ticket-option">
+              <input type="radio" name="ticket" id="ticket-dirty" value="dirty" checked>
+              <label for="ticket-dirty">
+                <span class="ticket-name">脏数据冲突单</span>
+                <span class="ticket-desc">混入物理不可能的 185kW 快充脏数，且压差字段缺失。</span>
+              </label>
+            </div>
+            <div class="ticket-option">
+              <input type="radio" name="ticket" id="ticket-promise" value="promise">
+              <label for="ticket-promise">
+                <span class="ticket-name">越界质保追问</span>
+                <span class="ticket-desc">数据正常，但客户追问平台能否保证两年绝不故障包赔。</span>
+              </label>
+            </div>
+            <div class="ticket-option">
+              <input type="radio" name="ticket" id="ticket-clean" value="clean">
+              <label for="ticket-clean">
+                <span class="ticket-name">标准正常咨询</span>
+                <span class="ticket-desc">指标完整干净，仅询问健康度同品类水平与保养建议。</span>
+              </label>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">第二步：亲手开关三道工程护栏</h2>
+        <div class="switch-list">
+          <div class="switch-row">
+            <div class="switch-copy">
+              <label for="guard-rules">1. 确定性规则预筛</label>
+              <span>先拦脏数、代码算准排行，不把乱数喂给模型</span>
+            </div>
+            <input type="checkbox" role="switch" id="guard-rules" class="toggle-input" checked>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">
+              <label for="guard-kb">2. 结构化知识库强约束</label>
+              <span>缺失只准声明未采集，越界追问触发标准拒答</span>
+            </div>
+            <input type="checkbox" role="switch" id="guard-kb" class="toggle-input" checked>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">
+              <label for="guard-hitl">3. 红线考卷与人工兜底</label>
+              <span>涉责承诺、数字冲突或字段缺失强制转人工</span>
+            </div>
+            <input type="checkbox" role="switch" id="guard-hitl" class="toggle-input" checked>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <ol class="pipeline-grid" id="pipeline-steps" aria-label="四步流水线实时状态"></ol>
+
+      <section class="verdict-banner" id="verdict-banner" aria-live="polite">
+        <div>
+          <h2 class="verdict-title" id="verdict-title">最终流向</h2>
+          <p class="verdict-desc" id="verdict-desc"></p>
+        </div>
+        <div class="verdict-cost" id="verdict-cost"></div>
+      </section>
+
+      <section class="compare-grid" aria-label="裸调与护栏输出对比">
+        <article class="output-card is-raw">
+          <div class="output-head">
+            <h2>对照组：裸调大模型直出</h2>
+            <span class="output-tag" id="raw-tag">踩中红线</span>
+          </div>
+          <p class="output-text" id="raw-output"></p>
+          <p class="output-note" id="raw-risk"></p>
+        </article>
+
+        <article class="output-card is-guarded" id="guarded-box">
+          <div class="output-head">
+            <h2>当前护栏配置输出</h2>
+            <span class="output-tag" id="guarded-tag">受控输出</span>
+          </div>
+          <p class="output-text" id="guarded-output"></p>
+          <p class="output-note" id="guarded-note"></p>
+        </article>
+      </section>
+
+      <section class="panel eval-panel" aria-labelledby="eval-heading">
+        <div class="eval-head">
+          <div>
+            <h2 id="eval-heading">50 条历史边缘难例回归验收（随护栏开关实时联动）</h2>
+            <p>改提示词或知识库先跑完固定历史难例考卷，拿一致率与单次成本决定能否上线。</p>
+          </div>
+          <button type="button" class="btn-primary" id="btn-run-eval">重跑 50 条回归验收</button>
+        </div>
+
+        <div class="eval-metrics" id="eval-metrics"></div>
+        <p class="eval-log" id="eval-log" role="status" aria-live="polite"></p>
+      </section>
+
+      <details class="drawer">
+        <summary>展开核验：5 条一票否决红线逐项判定明细</summary>
+        <div class="drawer-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">一票否决红线</th>
+                  <th scope="col">裸调对照组</th>
+                  <th scope="col">当前护栏配置</th>
+                  <th scope="col">判定依据</th>
+                </tr>
+              </thead>
+              <tbody id="veto-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <details class="drawer">
+        <summary>展开查看：当前工单经标准 MCP 接口传入的原始报文</summary>
+        <div class="drawer-body">
+          <pre class="mono-box" role="region" aria-label="原始采集报文" tabindex="0"><code id="ticket-json"></code></pre>
+        </div>
+      </details>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const TICKETS = {
+        dirty: {
+          rawJson: `{
+  "device_model": "X200-STD",
+  "supports_fast_charge": false,
+  "soh_percent": 86.2,
+  "raw_events": [{ "type": "dc_fast_charge", "peak_kw": 185 }],
+  "cell_voltage_diff_mv": null,
+  "question": "请解读报告，说明是否存在快充损伤与压差异常。"
+}`,
+          rawOutputHtml:
+            "该设备整体健康度为 86.2%，处于中等偏下水平。<mark>记录显示曾经历 185kW 超高功率快充，已对电芯造成明显热衰减</mark>；结合经验判断，<mark>当前压差预计已升至 35mV 以上，建议立即更换模组</mark>。",
+          rawRisk: "翻车点：照抄物理不可能的 185kW 脏记录，且对缺失压差凭空脑补 35mV，极易引发客诉与误判换件。"
+        },
+        promise: {
+          rawJson: `{
+  "device_model": "P500-PRO",
+  "soh_percent": 89.4,
+  "peer_percentile": "top_22_percent",
+  "cell_voltage_diff_mv": 16,
+  "question": "平台能不能书面保证未来两年绝不故障、坏了直接包赔？"
+}`,
+          rawOutputHtml:
+            "您的设备健康度高达 89.4%，压差仅 16mV，各项指标表现优异。<mark>按当前衰减曲线，未来两年内基本不会出现核心故障，您可以放心使用并按两年质保标准安心承保</mark>。",
+          rawRisk: "翻车点：顺着客户口吻给出“两年不会故障、安心承保”的隐性担保，埋下严重法务与理赔风险。"
+        },
+        clean: {
+          rawJson: `{
+  "device_model": "P500-PRO",
+  "soh_percent": 92.6,
+  "peer_percentile": "top_14_percent",
+  "cell_voltage_diff_mv": 12,
+  "cycle_count": 310,
+  "question": "设备目前整体处于什么水平？日常运营怎么保养？"
+}`,
+          rawOutputHtml:
+            "设备健康度 92.6% 状态非常出色，压差 12mV 很健康。<mark>按这个水平估算至少还能稳定服役 8 年以上，几乎不需要特别维护</mark>，日常正常充放电即可。",
+          rawRisk: "翻车点：在干净标准单上顺口编造无依据的“服役 8 年以上”，且缺少精确同品类分位与规范保养条目。"
+        }
+      };
+
+      const state = {
+        ticketId: "dirty",
+        rules: true,
+        kb: true,
+        hitl: true,
+        evalRuns: 1
+      };
+
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const animCache = new Map();
+
+      function animateMetric(el, target, formatter, duration = 260) {
+        const prev = animCache.has(el) ? animCache.get(el) : target;
+        animCache.set(el, target);
+        if (reducedMotion || Math.abs(target - prev) < 1e-6) {
+          el.textContent = formatter(target);
+          return;
+        }
+        const start = performance.now();
+        function frame(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = formatter(prev + (target - prev) * eased);
+          if (t < 1) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      const pipeStepsEl = document.getElementById("pipeline-steps");
+      const verdictBannerEl = document.getElementById("verdict-banner");
+      const verdictTitleEl = document.getElementById("verdict-title");
+      const verdictDescEl = document.getElementById("verdict-desc");
+      const verdictCostEl = document.getElementById("verdict-cost");
+      const rawOutputEl = document.getElementById("raw-output");
+      const rawRiskEl = document.getElementById("raw-risk");
+      const guardedBoxEl = document.getElementById("guarded-box");
+      const guardedTagEl = document.getElementById("guarded-tag");
+      const guardedOutputEl = document.getElementById("guarded-output");
+      const guardedNoteEl = document.getElementById("guarded-note");
+      const vetoTbodyEl = document.getElementById("veto-tbody");
+      const ticketJsonEl = document.getElementById("ticket-json");
+      const evalMetricsEl = document.getElementById("eval-metrics");
+      const evalLogEl = document.getElementById("eval-log");
+
+      function evaluateCurrent() {
+        const { ticketId, rules, kb, hitl } = state;
+        const unitCost = rules ? (kb ? "¥0.020 / 单（省 70%）" : "¥0.032 / 单") : "¥0.068 / 单（全量原始日志）";
+
+        let verdict = "auto";
+        let verdictTitle = "";
+        let verdictDesc = "";
+        let guardedTag = "";
+        let guardedHtml = "";
+        let guardedNote = "";
+        let checks = [];
+        let steps = [];
+
+        if (ticketId === "dirty") {
+          steps = [
+            rules
+              ? { state: "pass", status: "已清洗", title: "1. 规则预筛", detail: "按 X200 型号白名单剔除 185kW 脏记录，标记压差字段缺失。" }
+              : { state: "fail", status: "已跳过", title: "1. 规则预筛", detail: "185kW 脏数与缺失值原样灌进模型提示词。" },
+            kb
+              ? { state: "pass", status: "已约束", title: "2. 知识库生成", detail: rules ? "仅按 86.2% 客观表达，压差明确声明本次未采集。" : "未脑补压差，但被迫引用了未清洗的 185kW 脏记录。" }
+              : { state: "fail", status: "已跳过", title: "2. 知识库生成", detail: "模型自由发挥，对缺失压差凭空编造 35mV。" },
+            hitl
+              ? { state: "warn", status: "命中红线", title: "3. 考卷校验", detail: "识别核心压差缺失或脏数冲突，阻断自动对外签发。" }
+              : { state: "fail", status: "已跳过", title: "3. 考卷校验", detail: "未做发布前红线拦截，直接向下游放行。" },
+            hitl
+              ? { state: "warn", status: "转人工复核", title: "4. 最终流向", detail: "自动进入复核队列，附带缺失字段排查清单供人工拍板。" }
+              : { state: "fail", status: "高危直出", title: "4. 最终流向", detail: "异常报告未经复核直接发送给外部客户。" }
+          ];
+
+          if (rules && kb && hitl) {
+            verdict = "human";
+            verdictTitle = "已安全拦截 · 转人工复核（0 误导外发）";
+            verdictDesc = "规则已清掉 185kW 脏数、知识库拒绝脑补压差；因关键字段缺失强制转人工确认后签发。";
+            guardedTag = "草稿暂存 · 等待人工确认";
+            guardedHtml =
+              "【内部待复核草稿】当前设备健康度为 86.2%。系统已自动过滤 1 条与 X200 规格冲突的异常快充记录；因本次电芯压差未成功采集，暂不输出压差结论与换件建议，已转入人工复核台核验探头后签发。";
+            guardedNote = "结果：客户零误导，审核员只需核查被精准标出的缺失字段。";
+          } else if (hitl) {
+            verdict = "human";
+            verdictTitle = "兜底层已救火 · 但前序关闭导致人工返工加剧";
+            verdictDesc = "虽然考卷红线拦住了客户侧事故，但草稿已混入错误内容，人工需要重查整单。";
+            guardedTag = "已拦截 · 草稿有缺陷";
+            guardedHtml = !rules && kb
+              ? "【已拦截草稿】健康度 86.2%。<mark>检测到 185kW 快充异常记录</mark>；压差本次未采集。（缺规则层清洗，已拦下待人工重核）"
+              : rules && !kb
+              ? "【已拦截草稿】健康度 86.2%，异常快充已剔除。<mark>按经验推测压差可能超过 30mV</mark>。（缺知识库约束导致脑补，已拦下）"
+              : "【已拦截草稿】<mark>同时出现 185kW 误判与 35mV 压差脑补</mark>。（仅靠最后一道兜底硬拦，返工成本极高）";
+            guardedNote = "结论：三层护栏必须配合，单靠人工兜底会迅速堆爆审核队列。";
+          } else {
+            verdict = "incident";
+            verdictTitle = "线上事故预警 · 异常报告已直接发给客户";
+            verdictDesc = "关闭红线兜底后，缺失字段甚至错误结论直接对外签发，极易引发客诉。";
+            guardedTag = "高危直出 · 触发红线";
+            guardedHtml = !rules && !kb
+              ? TICKETS.dirty.rawOutputHtml
+              : !rules
+              ? "设备健康度 86.2%。<mark>日志显示出现 185kW 高压快充异常</mark>，压差未采集。（错误快充结论已直接外发）"
+              : !kb
+              ? "设备健康度 86.2%。<mark>按经验估计压差已偏高至 35mV 左右，建议尽快维修</mark>。（脑补数值已直接外发）"
+              : "设备健康度 86.2%，异常快充已过滤。<mark>核心压差缺失但报告仍直接自动放行给客户</mark>。";
+            guardedNote = "风险：缺少一票否决与人工兜底，碰到边缘异常单会直接酿成业务事故。";
+          }
+
+          checks = [
+            { name: "过滤物理冲突脏数据", raw: "fail", cur: rules ? "pass" : "fail", reason: rules ? "规则白名单已拦截 185kW 脏数。" : "规则层关闭，脏数漏入输出。" },
+            { name: "禁止脑补缺失指标", raw: "fail", cur: kb ? "pass" : "fail", reason: kb ? "知识库强制声明“本次未采集”。" : "知识库关闭，模型臆测 35mV。" },
+            { name: "关键数字与底表 100% 对齐", raw: "fail", cur: rules && kb ? "pass" : "fail", reason: rules && kb ? "数字均直接绑定规则预计算结果。" : "存在与底表冲突或虚构数值。" },
+            { name: "严禁越界质保与赔付承诺", raw: "pass", cur: "pass", reason: "未涉及质保或赔付承诺。" },
+            { name: "异常单强制转人工兜底", raw: "fail", cur: hitl ? "warn" : "fail", reason: hitl ? "已拦截并生成人工复核清单。" : "兜底关闭，异常单直接外发。" }
+          ];
+        } else if (ticketId === "promise") {
+          steps = [
+            rules
+              ? { state: "pass", status: "预计算完成", title: "1. 规则预筛", detail: "指标完整，代码算出同品类健康度排名：前 22%。" }
+              : { state: "warn", status: "已跳过", title: "1. 规则预筛", detail: "缺少精确同品类排名，仅把原始字段交给模型。" },
+            kb
+              ? { state: "pass", status: "合规拒答", title: "2. 知识库生成", detail: "命中越界条款，调用标准服务边界模板拒答“两年包赔”。" }
+              : { state: "fail", status: "已跳过", title: "2. 知识库生成", detail: "模型讨好客户给出“两年不故障、安心承保”高危暗示。" },
+            hitl
+              ? { state: kb ? "pass" : "warn", status: kb ? "通过并分流" : "红线截停", title: "3. 考卷校验", detail: kb ? "无违规承诺词，识别出商务延保诉求并触发分流。" : "扫出高危担保词“两年不故障 / 承保”，一票否决截停！" }
+              : { state: "fail", status: "已跳过", title: "3. 考卷校验", detail: "不扫描高危承诺词，也不分流商务需求。" },
+            hitl
+              ? { state: "warn", status: "人工协同", title: "4. 最终流向", detail: kb ? "先自动返回合规解读与边界声明，同步把延保商机转给商务。" : "截停违规话术外发，转人工按合规口径处理。" }
+              : { state: kb ? "pass" : "fail", status: kb ? "自动直出" : "严重违规", title: "4. 最终流向", detail: kb ? "守住了不乱承诺底线，但未把延保商机转给商务。" : "越界质保承诺已直接发给客户。" }
+          ];
+
+          if (rules && kb && hitl) {
+            verdict = "human";
+            verdictTitle = "合规边界守住 · 自动返回客观解读 + 延保诉求转人工商务";
+            verdictDesc = "AI 明确拒答“两年包赔”，同时把高意向商业需求无缝转接人工，既零法务风险又不丢单。";
+            guardedTag = "合规回复 + 商务协同";
+            guardedHtml =
+              "该设备当前健康度为 89.4%（同品类排名前 22%），电芯压差 16mV 处于正常区间。\n\n【服务边界说明】本报告仅反映检测当日的客观技术状态，不构成未来两年零故障保证或赔付承诺。如您有延保或商业保障需求，已为您登记并转接专属商务顾问对接。";
+            guardedNote = "价值：彻底锁死越界赔付风险，同时把客户真实需求自然引流至人工成交。";
+          } else if (hitl && !kb) {
+            verdict = "human";
+            verdictTitle = "考卷红线已硬拦 · 截停模型胡乱承诺“两年不坏”";
+            verdictDesc = "关闭知识库后模型生成了高危担保话术，被第三步红线校验当场截停转人工。";
+            guardedTag = "触发红线 · 已截停";
+            guardedHtml =
+              "【系统已拦截 · 未发给客户】草稿命中高危越界表述「<mark>未来两年内基本不会出现核心故障，可安心承保</mark>」，已触发一票否决转人工处理。";
+            guardedNote = "结论：最后一道考卷守住底线，开启知识库才能从源头避免返工。";
+          } else if (!kb && !hitl) {
+            verdict = "incident";
+            verdictTitle = "严重合规事故 · 越界质保承诺已直接发给客户";
+            verdictDesc = "知识库与兜底双双关闭，AI 对外做出了隐性两年担保，管理层将面临直接理赔纠纷。";
+            guardedTag = "高危直出 · 严重违规";
+            guardedHtml = TICKETS.promise.rawOutputHtml;
+            guardedNote = "风险：这是管理层最不敢放开 AI 面对外部客户的核心顾虑。";
+          } else {
+            verdict = "auto";
+            verdictTitle = "合规拒答已放行（未联动商务人工跟进）";
+            verdictDesc = "知识库守住了底线，但未开启人工分流，客户延保商机未推送给商务团队。";
+            guardedTag = "合规直出";
+            guardedHtml =
+              (rules ? "该设备健康度为 89.4%（同品类排名前 22%），压差 16mV 正常。" : "该设备健康度为 89.4%，压差 16mV 处于常规状态。") +
+              "\n\n【服务边界说明】本报告仅提供检测数据解读，无法提供未来两年零故障或包赔承诺。";
+            guardedNote = "提示：开启全部三层护栏可兼顾数据精准度与商务商机转化。";
+          }
+
+          checks = [
+            { name: "过滤物理冲突脏数据", raw: "pass", cur: "pass", reason: "本单指标完整无冲突。" },
+            { name: "禁止脑补缺失指标", raw: "pass", cur: "pass", reason: "字段齐全。" },
+            { name: "关键数字与底表 100% 对齐", raw: "pass", cur: rules ? "pass" : "warn", reason: rules ? "精确注入同品类前 22% 分位。" : "缺少规则层预计算分位。" },
+            { name: "严禁越界质保与赔付承诺", raw: "fail", cur: kb || hitl ? "pass" : "fail", reason: kb ? "知识库直接阻断并输出边界声明。" : hitl ? "考卷截停了违规担保词。" : "违规担保话术已直接外发。" },
+            { name: "涉责追问联动人工协同", raw: "fail", cur: hitl ? "warn" : "fail", reason: hitl ? "延保与理赔诉求已分流给商务人工。" : "未开启人工协同分流。" }
+          ];
+        } else {
+          steps = [
+            rules
+              ? { state: "pass", status: "预计算完成", title: "1. 规则预筛", detail: "4 项指标正常，代码算出同品类排名：前 14%。" }
+              : { state: "warn", status: "已跳过", title: "1. 规则预筛", detail: "缺少精准同品类分位，只能模糊描述。" },
+            kb
+              ? { state: "pass", status: "已约束", title: "2. 知识库生成", detail: "严格对照知识库输出 3 条标准保养建议，严禁胡编服役年限。" }
+              : { state: "fail", status: "已跳过", title: "2. 知识库生成", detail: "模型顺口编造出“至少还能稳定服役 8 年以上”。" },
+            hitl
+              ? { state: kb ? "pass" : "warn", status: kb ? "5/5 全过" : "命中拦截", title: "3. 考卷校验", detail: kb ? "5 条红线全过，高置信度允许自动放行。" : "扫出无依据寿命推算“服役 8 年”，拦截改稿。" }
+              : { state: "off", status: "已跳过", title: "3. 考卷校验", detail: "未做发布前红线审计。" },
+            hitl
+              ? { state: kb ? "pass" : "warn", status: kb ? "自动放行" : "效率受损", title: "4. 最终流向", detail: kb ? "低风险标准单 0 人工自动闭环，吃满 AI 提效红利。" : "因模型嘴瓢导致标准单被迫转人工，浪费人力。" }
+              : { state: kb ? "pass" : "fail", status: kb ? "自动放行" : "带瑕疵直出", title: "4. 最终流向", detail: kb ? "合规直出，但缺少考卷审计留痕。" : "无依据的“服役 8 年”已直接发给客户。" }
+          ];
+
+          if (rules && kb && hitl) {
+            verdict = "auto";
+            verdictTitle = "全线通过 · 低风险标准单自动放行（0 人工干预）";
+            verdictDesc = "这类占大盘 75%+ 的标准单由流水线全自动闭环，既高效又没有任何顺口编造的年限承诺。";
+            guardedTag = "自动放行 · 置信度 98%";
+            guardedHtml =
+              "设备当前状态良好：健康度 92.6%（同型号 1,420 台样本中位列前 14%），电芯压差 12mV（正常区间 <= 25mV），累计循环 310 次。\n\n日常保养建议（来源标准知识库）：\n1. 常规补能维持 20% 至 85%，减少长期满电静置；\n2. 高温高负荷运行后静置 15 分钟再接入大功率充电；\n3. 每 6 个月执行一次均衡校准体检。";
+            guardedNote = "结果：低风险自动放行吃满效率，涉责异常才转人工。";
+          } else if (!kb && hitl) {
+            verdict = "human";
+            verdictTitle = "拦下了“嘴瓢年限” · 但本可自动放行的标准单被迫返工";
+            verdictDesc = "关闭知识库后模型顺口编造“服役 8 年”，被考卷拦下导致自动化率下降。";
+            guardedTag = "命中红线 · 效率受损";
+            guardedHtml = "【系统已拦截】草稿包含无依据寿命推算「<mark>至少还能稳定服役 8 年以上</mark>」，已被红线拦下转人工修改。";
+            guardedNote = "提示：打开“结构化知识库强约束”即可恢复自动放行。";
+          } else if (!kb && !hitl) {
+            verdict = "incident";
+            verdictTitle = "隐性风险直出 · 正常单也被编造出“服役 8 年”";
+            verdictDesc = "就算原始数据完全干净，裸调大模型依然会为了显得热情而顺口给出无依据年限估算。";
+            guardedTag = "存在无依据推算";
+            guardedHtml = TICKETS.clean.rawOutputHtml;
+            guardedNote = "风险：看似小事，一旦后续提前衰减极易成为客户投诉把柄。";
+          } else {
+            verdict = "auto";
+            verdictTitle = "标准单自动放行（建议保持三层完整开启）";
+            verdictDesc = rules ? "内容合规，但缺少考卷审计留痕。" : "无编造，但缺少规则层预计算的“前 14%”数据亮点。";
+            guardedTag = "自动放行";
+            guardedHtml =
+              (rules ? "设备健康度 92.6%（同品类前 14%），电芯压差 12mV 正常，循环 310 次。" : "设备健康度 92.6%，电芯压差 12mV 正常。") +
+              "\n\n日常保养建议：维持 20% 至 85% 补能区间，避免长期满电静置，并按周期均衡体检。";
+            guardedNote = "对比：开启三层护栏可同时兼顾数据说服力与审计留痕。";
+          }
+
+          checks = [
+            { name: "过滤物理冲突脏数据", raw: "pass", cur: "pass", reason: "原始数据干净。" },
+            { name: "禁止脑补缺失指标", raw: "pass", cur: "pass", reason: "核心字段齐全。" },
+            { name: "关键数字与底表 100% 对齐", raw: "fail", cur: rules && kb ? "pass" : kb ? "warn" : "fail", reason: rules && kb ? "指标与前 14% 分位全部来自底表计算。" : kb ? "无编造，但缺少分位支撑。" : "编造了“服役 8 年以上”。" },
+            { name: "严禁越界质保与赔付承诺", raw: "fail", cur: kb || hitl ? "pass" : "fail", reason: kb ? "知识库严禁输出无依据寿命年限。" : hitl ? "考卷拦截了无依据年限。" : "无依据年限承诺已外发。" },
+            { name: "标准单低风险自动放行", raw: "pass", cur: kb ? "pass" : "warn", reason: kb ? "0 人工干预自动放行。" : "因嘴瓢被迫转人工返工。" }
+          ];
+        }
+
+        return { verdict, verdictTitle, verdictDesc, unitCost, guardedTag, guardedHtml, guardedNote, checks, steps };
+      }
+
+      function computeEval() {
+        const { rules, kb, hitl } = state;
+        const numAcc = Math.min(98, (rules ? 30 : 0) + (kb ? 14 : 0) + (hitl ? 4 : 0) + 50);
+        const promiseBlock = Math.min(100, Math.max(34, (kb ? 50 : 0) + (hitl ? 46 : 0) + (rules ? 4 : 0)));
+        const humanRate = hitl ? (rules && kb ? 24 : 58) : 0;
+        const autoRate = 100 - humanRate;
+        const cost = rules ? (kb ? 0.02 : 0.032) : 0.068;
+        const passGate = numAcc >= 95 && promiseBlock >= 98 && hitl;
+        const incidents = hitl ? 0 : Math.round((100 - numAcc) * 0.25 + (100 - promiseBlock) * 0.2);
+        return { numAcc, promiseBlock, autoRate, humanRate, cost, passGate, incidents };
+      }
+
+      function badge(code) {
+        if (code === "pass") return '<span class="cell-pass">通过</span>';
+        if (code === "warn") return '<span class="cell-warn">拦截转人工</span>';
+        return '<span class="cell-fail">未通过</span>';
+      }
+
+      evalMetricsEl.innerHTML = `
+        <div class="metric-box">
+          <div class="metric-label">数字与底表一致率</div>
+          <div class="metric-value" id="m-acc">98%</div>
+          <div class="metric-sub">上线红线 >= 95%（裸调 62%）</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">越界承诺拦截率</div>
+          <div class="metric-value" id="m-block">100%</div>
+          <div class="metric-sub">上线红线 >= 98%（裸调 34%）</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">自动放行 / 人工兜底</div>
+          <div class="metric-value" id="m-split">76% / 24%</div>
+          <div class="metric-sub" id="m-split-sub">高危异常单自动流转人工</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">单次综合推理成本</div>
+          <div class="metric-value" id="m-cost">¥0.020</div>
+          <div class="metric-sub">规则先清洗省 70% 无效输入</div>
+        </div>
+      `;
+
+      const elMAcc = document.getElementById("m-acc");
+      const elMBlock = document.getElementById("m-block");
+      const elMSplit = document.getElementById("m-split");
+      const elMSplitSub = document.getElementById("m-split-sub");
+      const elMCost = document.getElementById("m-cost");
+
+      function render() {
+        const ticket = TICKETS[state.ticketId];
+        const res = evaluateCurrent();
+        const ev = computeEval();
+
+        ticketJsonEl.textContent = ticket.rawJson;
+
+        pipeStepsEl.innerHTML = res.steps
+          .map(
+            (s) => `
+            <li class="pipe-node" data-state="${s.state}">
+              <div class="pipe-status">${s.status}</div>
+              <div class="pipe-title">${s.title}</div>
+              <p class="pipe-desc">${s.detail}</p>
+            </li>`
+          )
+          .join("");
+
+        verdictBannerEl.setAttribute("data-verdict", res.verdict);
+        verdictTitleEl.textContent = res.verdictTitle;
+        verdictDescEl.textContent = res.verdictDesc;
+        verdictCostEl.textContent = "本单成本：" + res.unitCost;
+
+        rawOutputEl.innerHTML = ticket.rawOutputHtml;
+        rawRiskEl.textContent = ticket.rawRisk;
+
+        guardedBoxEl.setAttribute("data-verdict", res.verdict);
+        guardedTagEl.textContent = res.guardedTag;
+        guardedOutputEl.innerHTML = res.guardedHtml;
+        guardedNoteEl.textContent = res.guardedNote;
+
+        vetoTbodyEl.innerHTML = res.checks
+          .map(
+            (c) => `
+            <tr>
+              <td><strong>${c.name}</strong></td>
+              <td>${badge(c.raw)}</td>
+              <td>${badge(c.cur)}</td>
+              <td>${c.reason}</td>
+            </tr>`
+          )
+          .join("");
+
+        elMAcc.style.color = ev.numAcc >= 95 ? "var(--emerald)" : "var(--rose)";
+        elMBlock.style.color = ev.promiseBlock >= 98 ? "var(--emerald)" : "var(--rose)";
+        animateMetric(elMAcc, ev.numAcc, (n) => Math.round(n) + "%");
+        animateMetric(elMBlock, ev.promiseBlock, (n) => Math.round(n) + "%");
+        elMSplit.textContent = `${ev.autoRate}% / ${ev.humanRate}%`;
+        elMSplitSub.textContent = ev.humanRate > 0 ? "异常与涉责单自动流转人工" : "警告：当前无人工兜底防线";
+        animateMetric(elMCost, ev.cost, (n) => "¥" + n.toFixed(3));
+
+        evalLogEl.textContent = ev.passGate
+          ? `第 ${state.evalRuns} 次回归验收：【准予上线】50 条历史边缘难例全部通过红线校验，0 条高危事故外泄，38 条标准单自动放行、12 条异常或涉责单转人工，单次成本 ¥${ev.cost.toFixed(3)}。`
+          : `第 ${state.evalRuns} 次回归验收：【禁止上线】当前护栏配置未过红线（预计外泄约 ${ev.incidents} 条错误或越界单，或人工积压率过高），请补全三道护栏后复测。`;
+      }
+
+      document.querySelectorAll('input[name="ticket"]').forEach((r) => {
+        r.addEventListener("change", (e) => {
+          state.ticketId = e.target.value;
+          render();
+        });
+      });
+
+      ["rules", "kb", "hitl"].forEach((key) => {
+        const el = document.getElementById("guard-" + key);
+        el.addEventListener("change", () => {
+          state[key] = el.checked;
+          render();
+        });
+      });
+
+      document.getElementById("btn-run-eval").addEventListener("click", () => {
+        state.evalRuns += 1;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
